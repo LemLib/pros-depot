@@ -35366,7 +35366,7 @@ async function run() {
         const ignoreNonTemplateAssetsFlag = core.getInput('ignore-non-template-assets') === 'true';
         const ghToken = core.getInput('token');
         let message = core.getInput('message') || undefined;
-        (0, update_1.updateDepots)({
+        await (0, update_1.updateDepots)({
             ...repos,
             routes,
             readableJson: readableFlag,
@@ -35461,7 +35461,7 @@ function createRawMessage(newJson, oldJson) {
 "use strict";
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.pushDepotJsonToGithub = void 0;
+exports.createDepotBranch = exports.pushDepotJsonToGithub = void 0;
 /**
  * Pushes a commit to the desired branch and repository with the new depot json.
  * @param json The json string to push.
@@ -35477,6 +35477,30 @@ async function pushDepotJsonToGithub(json, dest, message, client, sha) {
     });
 }
 exports.pushDepotJsonToGithub = pushDepotJsonToGithub;
+/** SHA of git's empty tree, which exists implicitly in every repository. */
+const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+/**
+ * Creates the depot branch as an empty orphan branch.
+ * @param dest The destination repository and branch.
+ * @param client
+ */
+async function createDepotBranch(dest, client) {
+    const { owner, repo, branch } = dest;
+    const commit = await client.git.createCommit({
+        owner,
+        repo,
+        message: `Initialize ${branch} branch`,
+        tree: EMPTY_TREE_SHA,
+        parents: []
+    });
+    await client.git.createRef({
+        owner,
+        repo,
+        ref: `refs/heads/${branch}`,
+        sha: commit.data.sha
+    });
+}
+exports.createDepotBranch = createDepotBranch;
 
 
 /***/ }),
@@ -35569,6 +35593,8 @@ async function updateDepots({ srcRepo, destRepo, token, routes, readableJson, me
         if (typeof oldFile === 'object' && 'label' in oldFile)
             switch (oldFile.label) {
                 case 'BranchNotFound':
+                    await (0, pushDepot_1.createDepotBranch)(depot, client);
+                    console.log(`Created branch ${depot.branch}`);
                     oldJson = '';
                     break;
                 case 'FileNotFound':
