@@ -8,7 +8,7 @@ import {
   RepositoryIdentifier
 } from './types'
 import { createCommitMessage } from './message'
-import { pushDepotJsonToGithub } from './pushDepot'
+import { createDepotBranch, pushDepotJsonToGithub } from './pushDepot'
 import { createDepotJsonsFromGithub } from './json'
 
 function filterDepots(
@@ -115,6 +115,8 @@ export async function updateDepots({
     if (typeof oldFile === 'object' && 'label' in oldFile)
       switch (oldFile.label) {
         case 'BranchNotFound':
+          await createDepotBranch(depot, client)
+          console.log(`Created branch ${depot.branch}`)
           oldJson = ''
           break
         case 'FileNotFound':
