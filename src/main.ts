@@ -19,9 +19,9 @@ function getRepositoryIdentifiers(): Record<
   'srcRepo' | 'destRepo',
   RepositoryIdentifier
 > {
-  const destInput = core.getInput('repo')
-  let srcInput = core.getInput('source-repo')
-  srcInput ??= destInput
+  const { owner, repo } = github.context.repo
+  const destInput = core.getInput('repo') || `${owner}/${repo}`
+  const srcInput = core.getInput('source-repo') || destInput
 
   const srcRepo = getRepositoryIdentifier(srcInput)
   const destRepo = getRepositoryIdentifier(destInput)
