@@ -61,7 +61,7 @@ export async function run(): Promise<void> {
       core.getInput('ignore-non-template-assets') === 'true'
     const ghToken = core.getInput('token')
     let message: string | undefined = core.getInput('message') || undefined
-    updateDepots({
+    await updateDepots({
       ...repos,
       routes,
       readableJson: readableFlag,
